@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinCrypt + Node.js — Interview Prep</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Sora:wght@400;500;600&display=swap');
+
+  :root {
+    --bg: #0e0f14;
+    --surface: #16181f;
+    --surface2: #1e2029;
+    --border: #2a2d3a;
+    --accent: #6c63ff;
+    --accent2: #00e5a0;
+    --accent3: #ff6b6b;
+    --accent4: #ffc542;
+    --text: #e8e9f0;
+    --text2: #9498b0;
+    --text3: #5c6080;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Sora', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 24px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .logo {
+    width: 28px; height: 28px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .header-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .header-sub { font-size: 11px; color: var(--text3); margin-left: auto; font-family: var(--mono); }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text3);
+    font-size: 11.5px;
+    font-family: var(--sans);
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all .15s;
+  }
+  .tab:hover { color: var(--text2); background: var(--surface2); }
+  .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* CONTENT */
+  .content { padding: 20px 24px; max-width: 860px; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* ARCH DIAGRAM */
+  .arch {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .arch-title { font-size: 12px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 16px; }
+  .arch-layer {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    background: var(--surface2);
+    border-radius: 8px;
+    margin-bottom: 2px;
+    border-left: 3px solid transparent;
+  }
+  .arch-layer.l1 { border-color: var(--accent); }
+  .arch-layer.l2 { border-color: var(--accent2); }
+  .arch-layer.l3 { border-color: var(--accent4); }
+  .arch-layer.l4 { border-color: #ff9f43; }
+  .arch-layer.l5 { border-color: var(--accent3); }
+  .arch-name { font-size: 12px; font-weight: 600; color: var(--text); width: 130px; flex-shrink: 0; font-family: var(--mono); }
+  .arch-desc { font-size: 12px; color: var(--text2); line-height: 1.5; }
+  .arch-arrow { text-align: center; color: var(--text3); font-size: 11px; padding: 3px 0 3px 14px; font-family: var(--mono); }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    gap: 12px;
+    transition: background .15s;
+  }
+  .card-header:hover { background: var(--surface2); }
+  .card-title-wrap { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+  .card-title { font-size: 13px; font-weight: 500; color: var(--text); line-height: 1.4; }
+  .badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: var(--mono);
+  }
+  .br { background: rgba(255,107,107,.15); color: var(--accent3); border: 1px solid rgba(255,107,107,.2); }
+  .bp { background: rgba(108,99,255,.15); color: #a89fff; border: 1px solid rgba(108,99,255,.2); }
+  .ba { background: rgba(255,197,66,.15); color: var(--accent4); border: 1px solid rgba(255,197,66,.2); }
+  .bt { background: rgba(0,229,160,.15); color: var(--accent2); border: 1px solid rgba(0,229,160,.2); }
+  .arr {
+    font-size: 10px;
+    color: var(--text3);
+    transition: transform .2s;
+    flex-shrink: 0;
+  }
+  .card-header.open .arr { transform: rotate(90deg); }
+  .card-body { display: none; padding: 0 16px 14px; }
+  .card-body.open { display: block; }
+
+  /* Q&A */
+  .q { font-size: 13px; font-weight: 500; color: var(--text); padding: 10px 0 4px; display: flex; gap: 8px; align-items: flex-start; }
+  .q::before { content: "Q"; font-family: var(--mono); font-size: 10px; color: var(--accent2); background: rgba(0,229,160,.1); padding: 1px 6px; border-radius: 4px; flex-shrink: 0; margin-top: 1px; }
+  .ans { font-size: 12px; color: var(--text2); line-height: 1.7; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .ans:last-child { border-bottom: none; padding-bottom: 0; }
+
+  /* LIST */
+  ul.tl { list-style: none; padding: 0; }
+  ul.tl li {
+    font-size: 12px; color: var(--text2);
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+    display: flex; gap: 10px; line-height: 1.5; align-items: flex-start;
+  }
+  ul.tl li:last-child { border-bottom: none; }
+  ul.tl li::before { content: "→"; color: var(--accent); font-size: 11px; flex-shrink: 0; margin-top: 2px; font-family: var(--mono); }
+  strong.hl { color: var(--text); font-weight: 600; }
+
+  /* CODE */
+  .code-block {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    background: #0a0b0f;
+    border: 1px solid var(--border);
+    padding: 12px 14px;
+    border-radius: 8px;
+    color: #c9d1d9;
+    line-height: 1.8;
+    white-space: pre;
+    overflow-x: auto;
+    margin: 10px 0;
+  }
+  .kw { color: #ff79c6; }
+  .str { color: var(--accent2); }
+  .cm { color: #555e7a; font-style: italic; }
+  .fn { color: #8be9fd; }
+
+  /* TIP */
+  .tip {
+    background: rgba(108,99,255,.08);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 10px 14px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.65;
+  }
+  .tip::before { content: "💡 "; }
+
+  /* TWO COL */
+  .twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+  .mini { background: #0a0b0f; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+  .mini-title { font-size: 11px; font-weight: 600; color: var(--text); margin-bottom: 8px; font-family: var(--mono); text-transform: uppercase; letter-spacing: .05em; }
+
+  /* SCRIPT BOX */
+  .script-box {
+    background: rgba(0,229,160,.04);
+    border: 1px solid rgba(0,229,160,.15);
+    border-radius: 10px;
+    padding: 16px;
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.8;
+    font-style: italic;
+    margin: 8px 0;
+  }
+
+  /* SECTION HEADER */
+  .sec-head { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; margin: 20px 0 12px; }
+
+  code {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: #a89fff;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo">⛓</div>
+    <div class="header-title">FinCrypt + Node.js — Interview Prep</div>
+    <div class="header-sub">TCS Prime · Vedant's stack</div>
+  </div>
+  <div class="tabs" id="tabs">
+    <button class="tab active" onclick="sw('arch')">Architecture</button>
+    <button class="tab" onclick="sw('node')">Node.js core</button>
+    <button class="tab" onclick="sw('express')">Express + Auth</button>
+    <button class="tab" onclick="sw('mongo')">MongoDB</button>
+    <button class="tab" onclick="sw('solidity')">Solidity + Web3</button>
+    <button class="tab" onclick="sw('truffle')">Truffle + Ganache</button>
+    <button class="tab" onclick="sw('explain')">Explain your project</button>
+  </div>
+</div>
+
+<div class="content">
+
+<!-- ARCHITECTURE -->
+<div class="section active" id="s-arch">
+
+  <div class="arch">
+    <div class="arch-title">Your FinCrypt stack — 5 layers</div>
+    <div class="arch-layer l1">
+      <div class="arch-name">React Frontend</div>
+      <div class="arch-desc">UI — voting page, candidate list, MetaMask connect, results display</div>
+    </div>
+    <div class="arch-arrow">↕ Web3.js (contract calls) &nbsp;&nbsp;|&nbsp;&nbsp; ↕ REST API (auth + data)</div>
+    <div class="arch-layer l2">
+      <div class="arch-name">Node + Express</div>
+      <div class="arch-desc">Auth routes (login/register/JWT), voter management, off-chain API</div>
+    </div>
+    <div class="arch-arrow">↕ Mongoose ODM</div>
+    <div class="arch-layer l3">
+      <div class="arch-name">MongoDB</div>
+      <div class="arch-desc">User accounts, voter profiles, candidate metadata — all off-chain data</div>
+    </div>
+    <div class="arch-arrow">↕ Web3.js + ABI + contract address</div>
+    <div class="arch-layer l4">
+      <div class="arch-name">Solidity Contract</div>
+      <div class="arch-desc">Full election lifecycle on-chain — candidates, voting, results, state</div>
+    </div>
+    <div class="arch-arrow">↓ deployed via Truffle migrate</div>
+    <div class="arch-layer l5">
+      <div class="arch-name">Ganache</div>
+      <div class="arch-desc">Local Ethereum blockchain — 10 test accounts, instant mining, fake ETH</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">Why did you need Node.js if the smart contract handles voting?</span></div>
+      <span class="badge br">most likely asked first</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <div class="ans">The smart contract handles everything that must be tamper-proof and public — vote casting, results, election state. But user authentication, password hashing, and storing voter profile data (name, email, voter ID) don't belong on-chain for two reasons: it would cost gas for every write, and blockchain data is publicly visible — you never put private user data on-chain. So Node + MongoDB handled the off-chain layer (auth + metadata), while the contract handled the critical voting logic. Clean separation of concerns.</div>
+      <div class="tip">This is a design question. Frame it as: "I consciously split responsibilities between on-chain and off-chain layers." That shows architectural thinking, not just implementation.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">What data was on-chain vs off-chain? Why?</span></div>
+      <span class="badge bp">design depth</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <div class="twocol">
+        <div class="mini">
+          <div class="mini-title">On-chain (Solidity)</div>
+          <ul class="tl">
+            <li>Vote records — wallet address → candidate</li>
+            <li>hasVoted mapping per address</li>
+            <li>Candidate list + vote counts</li>
+            <li>Election state (NotStarted/Active/Ended)</li>
+          </ul>
+        </div>
+        <div class="mini">
+          <div class="mini-title">Off-chain (MongoDB)</div>
+          <ul class="tl">
+            <li>User accounts — name, email, password hash</li>
+            <li>Voter registration + verification status</li>
+            <li>Candidate bio, party, photo URL</li>
+            <li>JWT session management</li>
+          </ul>
+        </div>
+      </div>
+      <div class="tip">The walletAddress field in MongoDB is the critical link — it connects a verified user in your DB to their Ethereum wallet on the contract.</div>
+    </div>
+  </div>
+</div>
+
+<!-- NODE CORE -->
+<div class="section" id="s-node">
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">What is Node.js? Why is it suitable for your backend?</span></div>
+      <span class="badge br">fundamental</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <div class="ans">Node.js is a JavaScript runtime built on Chrome's V8 engine. It is single-threaded but non-blocking — it uses an event loop + libuv library to handle async I/O operations (DB queries, API calls) without creating a new OS thread for each. While one operation is waiting (e.g., MongoDB query), the event loop picks up the next task. For FinCrypt's backend — which is mostly I/O bound (reading from MongoDB, verifying JWT tokens) — Node is a perfect fit. It's also JavaScript on both frontend and backend, which reduces context switching.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">Event loop phases — in order</span></div>
+      <span class="badge bp">asked in depth</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <ul class="tl">
+        <li><strong class="hl">Timers</strong> — executes callbacks from <code>setTimeout()</code> and <code>setInterval()</code> whose delay has expired</li>
+        <li><strong class="hl">Pending callbacks</strong> — I/O callbacks deferred from the previous loop iteration</li>
+        <li><strong class="hl">Idle / Prepare</strong> — internal use only</li>
+        <li><strong class="hl">Poll</strong> — retrieves new I/O events. Node waits here if queue is empty and there are no timers</li>
+        <li><strong class="hl">Check</strong> — <code>setImmediate()</code> callbacks run here — after poll, before next timers phase</li>
+        <li><strong class="hl">Close callbacks</strong> — e.g., <code>socket.on('close')</code> handlers</li>
+      </ul>
+      <div class="q">What is the output order here?</div>
+      <div class="code-block">setTimeout(() => console.log(<span class="str">'timeout'</span>), 0);
+setImmediate(() => console.log(<span class="str">'immediate'</span>));
+process.nextTick(() => console.log(<span class="str">'nextTick'</span>));
+console.log(<span class="str">'sync'</span>);</div>
+      <div class="ans">Output: <code>sync → nextTick → timeout → immediate</code>. Synchronous code always runs first. <code>process.nextTick()</code> is a microtask — runs before the event loop moves to any phase. <code>setTimeout(0)</code> runs in timers phase. <code>setImmediate()</code> runs in check phase — after poll.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">Callbacks → Promises → async/await — evolution</span></div>
+      <span class="badge ba">must know, you used this</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <div class="q">Callbacks — problem: callback hell (pyramid of doom)</div>
+      <div class="code-block"><span class="cm">// Deeply nested — hard to read, hard to handle errors</span>
+<span class="fn">loginUser</span>(data, (err, user) => {
+  <span class="fn">getVoterProfile</span>(user.id, (err, voter) => {
+    <span class="fn">checkEligibility</span>(voter, (err, result) => {
+      <span class="cm">// ... keeps going</span>
+    });
+  });
+});</div>
+      <div class="q">Promises — flat chaining, centralised error handling</div>
+      <div class="code-block"><span class="fn">loginUser</span>(data)
+  .<span class="fn">then</span>(user => <span class="fn">getVoterProfile</span>(user.id))
+  .<span class="fn">then</span>(voter => <span class="fn">checkEligibility</span>(voter))
+  .<span class="fn">catch</span>(err => console.<span class="fn">error</span>(err));</div>
+      <div class="q">async/await — what you used in FinCrypt. Reads like sync code.</div>
+      <div class="code-block"><span class="kw">async function</span> <span class="fn">handleLogin</span>(data) {
+  <span class="kw">try</span> {
+    <span class="kw">const</span> user = <span class="kw">await</span> <span class="fn">loginUser</span>(data);
+    <span class="kw">const</span> voter = <span class="kw">await</span> <span class="fn">getVoterProfile</span>(user.id);
+    <span class="kw">return await</span> <span class="fn">checkEligibility</span>(voter);
+  } <span class="kw">catch</span> (err) {
+    console.<span class="fn">error</span>(err);
+  }
+}</div>
+      <div class="tip">async/await is syntactic sugar over Promises — under the hood it's still Promises. An async function ALWAYS returns a Promise. await pauses execution of that function only — the event loop is NOT blocked.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">require() vs import — CommonJS vs ES Modules</span></div>
+      <span class="badge bt">Node specific</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <ul class="tl">
+        <li><code>require()</code> — CommonJS, synchronous, loads at runtime, can be inside if-blocks. Default in Node.js — your backend used this.</li>
+        <li><code>import</code> — ES Modules, async, static (resolved at parse time), enables tree-shaking. Needs <code>"type":"module"</code> in package.json.</li>
+        <li>React frontend uses <code>import</code> (ES Modules via bundler). Node backend uses <code>require()</code> (CommonJS). Both are valid — different environments.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- EXPRESS + AUTH -->
+<div class="section" id="s-express">
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">How did you structure your Express app?</span></div>
+      <span class="badge br">walk through your code</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <div class="code-block"><span class="cm">// server.js — entry point</span>
+<span class="kw">const</span> express = <span class="fn">require</span>(<span class="str">'express'</span>);
+<span class="kw">const</span> app = <span class="fn">express</span>();
+
+app.<span class="fn">use</span>(express.<span class="fn">json</span>());           <span class="cm">// parse JSON request body</span>
+app.<span class="fn">use</span>(<span class="fn">require</span>(<span class="str">'cors'</span>)());         <span class="cm">// allow React (port 3000) to call this (port 5000)</span>
+app.<span class="fn">use</span>(<span class="str">'/api/auth'</span>, <span class="fn">require</span>(<span class="str">'./routes/auth'</span>));
+app.<span class="fn">use</span>(<span class="str">'/api/voters'</span>, <span class="fn">require</span>(<span class="str">'./routes/voters'</span>));
+
+app.<span class="fn">listen</span>(5000, () => console.<span class="fn">log</span>(<span class="str">'Server running'</span>));</div>
+      <div class="tip">Describe clean route separation — auth routes, voter routes. Shows you didn't dump everything in one file.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">What is middleware? How did you use it in FinCrypt?</span></div>
+      <span class="badge bp">very likely asked</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <div class="ans">Middleware is a function with (req, res, next) that sits between the request and the route handler. It can process, modify, or reject the request — then either calls next() to pass it along or sends a response to stop the chain. In FinCrypt I used: (1) <code>express.json()</code> to parse request bodies, (2) CORS middleware to allow cross-origin calls from React, (3) a custom JWT auth middleware to protect voter and election routes.</div>
+      <div class="code-block"><span class="cm">// Custom JWT auth middleware</span>
+<span class="kw">const</span> <span class="fn">authMiddleware</span> = (req, res, next) => {
+  <span class="kw">const</span> token = req.headers.authorization?.split(<span class="str">' '</span>)[1];
+  <span class="kw">if</span> (!token) <span class="kw">return</span> res.<span class="fn">status</span>(401).<span class="fn">json</span>({ msg: <span class="str">'No token'</span> });
+  <span class="kw">try</span> {
+    <span class="kw">const</span> decoded = jwt.<span class="fn">verify</span>(token, process.env.JWT_SECRET);
+    req.user = decoded;  <span class="cm">// attach user to request</span>
+    <span class="fn">next</span>();              <span class="cm">// pass to the actual route handler</span>
+  } <span class="kw">catch</span> {
+    res.<span class="fn">status</span>(401).<span class="fn">json</span>({ msg: <span class="str">'Invalid token'</span> });
+  }
+};</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">How did JWT authentication work end-to-end?</span></div>
+      <span class="badge br">explain the full flow</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <ul class="tl">
+        <li>User registers → password hashed with <code>bcrypt</code> → stored in MongoDB (never store plain text)</li>
+        <li>User logs in → <code>bcrypt.compare()</code> checks password → if valid, server signs a JWT with userId + role using a secret key → sends token to client</li>
+        <li>Client stores token in localStorage → sends it in every request header: <code>Authorization: Bearer &lt;token&gt;</code></li>
+        <li>Protected routes run auth middleware first → verifies signature → extracts user → allows or rejects</li>
+        <li>JWT is stateless — no session stored on server. Token contains all needed info encoded inside it.</li>
+      </ul>
+      <div class="q">What are the 3 parts of a JWT?</div>
+      <div class="ans"><strong class="hl">Header</strong> (algorithm + token type) . <strong class="hl">Payload</strong> (claims — userId, role, iat, exp) . <strong class="hl">Signature</strong> (HMAC of header+payload using your secret). Base64URL encoded — NOT encrypted. Anyone can decode the payload, but can't forge the signature without the secret key.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">HTTP methods + status codes you used</span></div>
+      <span class="badge ba">basics check</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <ul class="tl">
+        <li>POST /api/auth/register → 201 Created (new user made) or 400 Bad Request (duplicate email)</li>
+        <li>POST /api/auth/login → 200 OK with token, or 401 Unauthorized (wrong password)</li>
+        <li>GET /api/voters → 200 OK with list (protected — needs token), 401 if no token, 403 if not admin</li>
+        <li>PUT /api/voters/:id → update voter verification status</li>
+        <li>401 vs 403: 401 = not authenticated (no/bad token). 403 = authenticated but no permission for this action.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- MONGODB -->
+<div class="section" id="s-mongo">
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">What did your MongoDB schemas look like?</span></div>
+      <span class="badge br">your project specific</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <div class="code-block"><span class="cm">// User schema — the key link is walletAddress</span>
+{
+  name:          String,
+  email:         { type: String, unique: <span class="kw">true</span>, required: <span class="kw">true</span> },
+  password:      String,           <span class="cm">// bcrypt hash — never plain text</span>
+  role:          { type: String, enum: [<span class="str">'admin'</span>, <span class="str">'voter'</span>] },
+  walletAddress: String,           <span class="cm">// links this user to Ethereum wallet on-chain</span>
+  isVerified:    { type: Boolean, default: <span class="kw">false</span> },
+  createdAt:     { type: Date, default: Date.now }
+}
+
+<span class="cm">// Candidate schema — off-chain metadata only</span>
+{
+  name:                String,
+  party:               String,
+  bio:                 String,
+  imageUrl:            String,
+  contractCandidateId: Number     <span class="cm">// maps to on-chain candidate ID</span>
+}</div>
+      <div class="tip">The <code>walletAddress</code> field and <code>contractCandidateId</code> are your bridge fields — they're what connects MongoDB data to the Solidity contract. Interviewers will ask "how do off-chain and on-chain data connect?" — these fields are your answer.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">Why MongoDB over MySQL for this project?</span></div>
+      <span class="badge bp">design justification</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <div class="ans">MongoDB suited FinCrypt because the data is document-oriented — a voter profile with nested fields maps naturally to a JSON document. Schema flexibility helped as the project evolved (adding walletAddress later was zero effort). We also had no complex JOIN queries — there's no heavy relational data since the voting logic lives on-chain. MongoDB served as a lightweight, flexible off-chain store while the blockchain was the real source of truth for votes.</div>
+      <div class="q">When would you NOT use MongoDB?</div>
+      <div class="ans">When you need strong multi-table ACID transactions (banking, payments), when data is highly relational with many joins, or when strict schema enforcement is critical. For FinCrypt, the blockchain already provides the ACID guarantee for votes — MongoDB just needed to be a simple store for user profiles.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">What is Mongoose? Why use it?</span></div>
+      <span class="badge ba">ODM layer</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <ul class="tl">
+        <li>Mongoose is an ODM (Object Document Mapper) — adds schema validation, type casting, and model methods on top of MongoDB's native driver.</li>
+        <li>Without Mongoose you can insert any shape of document — no validation. Mongoose enforces your schema at the application layer.</li>
+        <li>Pre/post hooks: e.g., hash password before save — <code>UserSchema.pre('save', async function(){ this.password = await bcrypt.hash(this.password, 10) })</code></li>
+        <li>Model methods: <code>User.findOne()</code>, <code>User.findByIdAndUpdate()</code>, <code>.populate()</code> for joining referenced documents.</li>
+        <li>ObjectId: MongoDB's 12-byte unique ID — 4 bytes timestamp + 5 bytes random + 3 bytes counter. Auto-generated, sortable by creation time.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- SOLIDITY + WEB3 -->
+<div class="section" id="s-solidity">
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">Walk me through your smart contract structure</span></div>
+      <span class="badge br">will definitely be asked</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <div class="code-block"><span class="cm">// FinCrypt.sol — the structure to describe</span>
+<span class="kw">pragma solidity</span> ^0.8.0;
+
+<span class="kw">contract</span> FinCrypt {
+  <span class="kw">address public</span> admin;
+
+  <span class="kw">enum</span> State { NotStarted, Active, Ended }
+  State <span class="kw">public</span> electionState;
+
+  <span class="kw">struct</span> Candidate {
+    <span class="kw">uint</span> id;
+    <span class="kw">string</span> name;
+    <span class="kw">uint</span> voteCount;
+  }
+
+  <span class="kw">mapping</span>(<span class="kw">address</span> => <span class="kw">bool</span>) <span class="kw">public</span> hasVoted;
+  <span class="kw">mapping</span>(<span class="kw">uint</span> => Candidate) <span class="kw">public</span> candidates;
+  <span class="kw">uint public</span> candidatesCount;
+
+  <span class="kw">modifier</span> <span class="fn">onlyAdmin</span>() {
+    <span class="fn">require</span>(msg.sender == admin, <span class="str">"Not admin"</span>);
+    _;
+  }
+
+  <span class="kw">function</span> <span class="fn">vote</span>(<span class="kw">uint</span> candidateId) <span class="kw">public</span> {
+    <span class="fn">require</span>(electionState == State.Active, <span class="str">"Election not active"</span>);
+    <span class="fn">require</span>(!hasVoted[msg.sender], <span class="str">"Already voted"</span>);
+    hasVoted[msg.sender] = <span class="kw">true</span>;
+    candidates[candidateId].voteCount++;
+  }
+
+  <span class="kw">event</span> VoteCast(<span class="kw">address indexed</span> voter, <span class="kw">uint</span> candidateId);
+}</div>
+      <div class="tip">Be able to explain: admin address, enum for election state, Candidate struct, hasVoted mapping, require() guards, and the vote() function. This is the skeleton they'll probe.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">What is a mapping? Why did you use it for hasVoted?</span></div>
+      <span class="badge bp">key Solidity concept</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <div class="ans">A mapping is Solidity's key-value store — like a HashMap in Java. <code>mapping(address => bool) hasVoted</code> means: given a wallet address, return whether they've voted. O(1) lookup, stored in contract storage on-chain. Unlike arrays, mappings have no length and can't be iterated — every key implicitly exists and returns a default value (false for bool) if not set.</div>
+      <div class="q">Why not use an array to track voters?</div>
+      <div class="ans">Checking if an address is in an array requires an O(n) loop — every iteration costs gas. Mapping gives O(1) lookup for a fixed gas cost regardless of how many voters exist. For a voting system where every vote() call checks hasVoted, mapping is the only right choice.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">What is msg.sender? Other Solidity globals?</span></div>
+      <span class="badge ba">Solidity basics</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <ul class="tl">
+        <li><code>msg.sender</code> — address of whoever called this function. In vote(), this is the voter's wallet. Cannot be faked — enforced by Ethereum's cryptographic signature verification.</li>
+        <li><code>msg.value</code> — amount of ETH (in wei) sent with the transaction</li>
+        <li><code>block.timestamp</code> — current block's Unix timestamp. Used for election deadlines.</li>
+        <li><code>block.number</code> — current block number on the chain</li>
+        <li><code>address(this)</code> — the contract's own address on the blockchain</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">How did Web3.js connect React to your contract?</span></div>
+      <span class="badge bp">your integration flow</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <div class="code-block"><span class="cm">// Step 1 — connect MetaMask wallet</span>
+<span class="kw">const</span> web3 = <span class="kw">new</span> <span class="fn">Web3</span>(window.ethereum);
+<span class="kw">await</span> window.ethereum.<span class="fn">request</span>({ method: <span class="str">'eth_requestAccounts'</span> });
+<span class="kw">const</span> accounts = <span class="kw">await</span> web3.eth.<span class="fn">getAccounts</span>();
+
+<span class="cm">// Step 2 — load contract using ABI + deployed address from Truffle build</span>
+<span class="kw">const</span> contract = <span class="kw">new</span> web3.eth.<span class="fn">Contract</span>(ABI, CONTRACT_ADDRESS);
+
+<span class="cm">// Step 3 — read data (free, no gas, no MetaMask popup)</span>
+<span class="kw">const</span> count = <span class="kw">await</span> contract.methods.<span class="fn">candidatesCount</span>().<span class="fn">call</span>();
+
+<span class="cm">// Step 4 — write transaction (costs gas, MetaMask confirmation popup)</span>
+<span class="kw">await</span> contract.methods.<span class="fn">vote</span>(candidateId).<span class="fn">send</span>({ from: accounts[0] });</div>
+      <div class="ans">The ABI (Application Binary Interface) is a JSON description of all the contract's functions and their parameter types — generated by Truffle after compile. Without it Web3.js can't encode function calls into bytecode. CONTRACT_ADDRESS is where the contract was deployed on Ganache — read from Truffle's build artifact JSON.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">.call() vs .send() — difference?</span></div>
+      <span class="badge br">very commonly asked</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <div class="twocol">
+        <div class="mini">
+          <div class="mini-title">.call()</div>
+          <ul class="tl">
+            <li>Read-only — view/pure functions</li>
+            <li>No transaction, zero gas cost</li>
+            <li>Doesn't change blockchain state</li>
+            <li>Instant response</li>
+            <li>e.g. getCandidates(), hasVoted()</li>
+          </ul>
+        </div>
+        <div class="mini">
+          <div class="mini-title">.send()</div>
+          <ul class="tl">
+            <li>Write — changes contract state</li>
+            <li>Creates a transaction, costs gas</li>
+            <li>MetaMask confirmation required</li>
+            <li>Returns transaction hash</li>
+            <li>e.g. vote(), startElection()</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">What is the ABI? What is gas?</span></div>
+      <span class="badge ba">concepts to explain clearly</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <div class="q">ABI — Application Binary Interface</div>
+      <div class="ans">The ABI is a JSON file describing every function in your contract — its name, input types, output types, and whether it's view or payable. It's the contract between your frontend and the deployed bytecode. Web3.js uses it to encode function calls into the binary format Ethereum understands. Truffle generates it automatically when you compile.</div>
+      <div class="q">Gas</div>
+      <div class="ans">Gas is the unit of computational work on Ethereum. Every operation (storing data, running logic) costs gas, paid in ETH. This incentivises efficient code and prevents infinite loops. On Ganache (local), gas is free — accounts have fake ETH. On a real network, you'd optimise: use mappings over arrays, avoid storing large strings on-chain, pack variables to fit in 32-byte storage slots.</div>
+    </div>
+  </div>
+</div>
+
+<!-- TRUFFLE + GANACHE -->
+<div class="section" id="s-truffle">
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">What is Truffle? What did you use it for?</span></div>
+      <span class="badge br">explain your workflow</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <ul class="tl">
+        <li><strong class="hl">Compile:</strong> <code>truffle compile</code> → converts FinCrypt.sol into ABI + bytecode → saved in /build/contracts/FinCrypt.json</li>
+        <li><strong class="hl">Migrate/Deploy:</strong> <code>truffle migrate</code> → runs migration scripts (2_deploy_fincrypt.js) → deploys bytecode to Ganache → saves deployed address in build artifact</li>
+        <li><strong class="hl">Console:</strong> <code>truffle console</code> → interactive JS shell connected to Ganache — manually test contract calls during development</li>
+        <li><strong class="hl">Config:</strong> truffle-config.js → defines Ganache network (localhost:7545, network_id: *)</li>
+      </ul>
+      <div class="code-block"><span class="cm">// migrations/2_deploy_fincrypt.js</span>
+<span class="kw">const</span> FinCrypt = artifacts.<span class="fn">require</span>(<span class="str">"FinCrypt"</span>);
+module.exports = <span class="kw">function</span>(deployer) {
+  deployer.<span class="fn">deploy</span>(FinCrypt);
+};</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">What is Ganache? Why use it instead of a real testnet?</span></div>
+      <span class="badge bp">justify your choice</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <div class="ans">Ganache is a personal local Ethereum blockchain for development. It gives 10 pre-funded accounts with 100 fake ETH each, instant transaction mining (no block time waiting), and complete isolation from any public chain. We used it because: no internet dependency, zero waiting during development, no testnet faucet needed, and full reset control. The next step for a real deployment would be Sepolia testnet, then Ethereum mainnet.</div>
+      <div class="q">What's the difference between Ganache GUI and Ganache CLI?</div>
+      <div class="ans">Ganache GUI (desktop app) shows a visual dashboard of accounts, transactions, blocks, and contract events — great during active development. Ganache CLI (<code>ganache</code> npm package) runs in terminal — same simulation but scriptable, used in automated testing and CI/CD pipelines.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">What exactly happens during truffle migrate?</span></div>
+      <span class="badge ba">step by step</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <ul class="tl">
+        <li>Truffle reads migration scripts in /migrations/ in numbered order</li>
+        <li>Compiles the contract to bytecode (if not already done)</li>
+        <li>Sends a deployment transaction to Ganache — the bytecode IS the transaction data</li>
+        <li>Ganache mines it, creates the contract at a new unique address</li>
+        <li>Truffle writes the deployed address + ABI into /build/contracts/FinCrypt.json</li>
+        <li>Your React app imports this JSON → gets the ABI to encode calls + address to know where the contract lives</li>
+      </ul>
+      <div class="tip">"How does React know where the contract is?" → It reads the address from Truffle's build artifact JSON. That's the deployment-to-frontend connection.</div>
+    </div>
+  </div>
+</div>
+
+<!-- EXPLAIN YOUR PROJECT -->
+<div class="section" id="s-explain">
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">Script — "Tell me about FinCrypt" — practise this out loud</span></div>
+      <span class="badge br">45–60 sec answer</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <div class="script-box">
+        "FinCrypt is a decentralized e-voting platform I built to show how blockchain eliminates vote tampering. The architecture has three main layers — a React frontend, a Node.js + Express backend, and an Ethereum smart contract deployed locally on Ganache using Truffle.<br><br>
+        The smart contract, written in Solidity, handles the full election lifecycle on-chain — adding candidates, starting and ending the election, casting votes, and reading results. A mapping from wallet address to boolean ensures each wallet votes only once. Since this logic is on-chain, no one — including me as the developer — can manipulate it.<br><br>
+        The Node.js backend handles user authentication using JWT and bcrypt, and stores voter profile data in MongoDB. MetaMask connects the user's wallet to the frontend, and Web3.js sends the vote transaction to the contract.<br><br>
+        The key design decision was separating what goes on-chain versus off-chain — private user data stays in MongoDB, while tamper-critical voting data lives on the blockchain."
+      </div>
+      <div class="tip">Practise saying this aloud 3 times until it feels natural, not recited.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">Hardest follow-up questions — be ready for these</span></div>
+      <span class="badge bp">interviewers go here next</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <div class="q">What stops someone from voting with multiple MetaMask wallets?</div>
+      <div class="ans">Valid concern. In FinCrypt, the admin verifies a voter's real identity via the Node backend and only then links their wallet address as an approved voter. The contract could also have an <code>approvedVoters</code> mapping — only admin-registered wallet addresses are allowed to call vote(). One person, one verified wallet.</div>
+
+      <div class="q">Is voting anonymous in your system?</div>
+      <div class="ans">Not fully — all transactions on a blockchain are publicly visible. Anyone can see wallet 0xABC voted for candidate 2. For true anonymity you'd need zero-knowledge proofs (zk-SNARKs). On local Ganache this isn't a practical concern, but it's an honest limitation worth acknowledging.</div>
+
+      <div class="q">What happens if Ganache restarts? Is data lost?</div>
+      <div class="ans">Yes — Ganache is in-memory by default. All contract state resets on restart. For persistence, Ganache CLI accepts a <code>--db</code> flag to save state to disk. For a real deployment, you'd use a persistent testnet (Sepolia) or mainnet. This is a known limitation of local development.</div>
+
+      <div class="q">Why Truffle and not Hardhat?</div>
+      <div class="ans">Both are valid Ethereum development frameworks. Truffle has been around longer with well-established documentation — a natural starting point for a first blockchain project. Hardhat is newer, faster, has better TypeScript support and a richer plugin ecosystem. If I rebuilt this today I'd probably choose Hardhat, but Truffle handled everything this project needed.</div>
+
+      <div class="q">Could you have built this without a backend (Node.js) at all?</div>
+      <div class="ans">Technically yes — you could store everything on-chain and interact purely through Web3.js from React. But that would expose all user data publicly on the blockchain, cost gas for every profile update, and make authentication very complex. The Node backend was the right call for separating public (on-chain) from private (off-chain) data.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="tog(this)">
+      <div class="card-title-wrap"><span class="card-title">Limitations to honestly acknowledge</span></div>
+      <span class="badge bt">shows maturity</span><span class="arr">▶</span>
+    </div>
+    <div class="card-body">
+      <ul class="tl">
+        <li>Deployed only on Ganache (local) — not on a public testnet or mainnet</li>
+        <li>Voting is pseudonymous, not fully anonymous — wallet addresses are visible on-chain</li>
+        <li>No formal smart contract audit — production contracts need security review (reentrancy, overflow checks)</li>
+        <li>Single point of failure in admin — admin account compromise could disrupt the election</li>
+        <li>No gas optimisation — acceptable for local dev but important for mainnet deployment</li>
+      </ul>
+      <div class="tip">Acknowledging limitations shows you understand the gap between a college project and a production system. Interviewers respect this far more than pretending it's perfect.</div>
+    </div>
+  </div>
+
+</div>
+
+</div>
+
+<script>
+function sw(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('s-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+function tog(el) {
+  el.classList.toggle('open');
+  el.nextElementSibling.classList.toggle('open');
+}
+</script>
+</body>
+</html>
